@@ -530,9 +530,13 @@ html[data-tema="noche"] .auth-promo a {
   }
 
   .auth-foto {
-    min-height: 190px;
-    height: 190px;
-    padding: 22px;
+    /* 90% de la altura de pantalla (no un px fijo): en celulares chicos
+       sigue abarcando casi toda la pantalla igual; en uno más grande crece
+       proporcional en vez de quedar corto. */
+    min-height: 90vh;
+    min-height: 90dvh;
+    height: auto;
+    padding: 26px 22px;
     border-radius: 22px;
     background-position: center 58% !important;
   }
@@ -562,17 +566,15 @@ html[data-tema="noche"] .auth-promo a {
   }
 
   .auth-foto .chips {
+    justify-content: flex-start;
+  }
+
+  /* El recuadro ahora es muy alto (90dvh) y el botón se centra en TODO ese
+     alto, así que vuelve a chocar con el párrafo/chips (quedan a mitad de
+     camino). Se oculta de nuevo; ya existe "Ver vehículos disponibles" en
+     el formulario de abajo. */
+  .auth-foto .auth-promo {
     display: none;
-  }
-
-  .auth-promo {
-    margin-top: 12px;
-  }
-
-  .auth-promo a {
-    min-height: 36px;
-    padding-inline: 16px;
-    font-size: 12px;
   }
 
   .auth-panel {
@@ -602,12 +604,11 @@ html[data-tema="noche"] .auth-promo a {
   }
 
   .auth-registro .auth-foto {
-    height: 150px;
-    min-height: 150px;
-  }
-
-  .auth-registro .auth-foto p {
-    display: none;
+    /* Un poco menos que el login (65dvh en vez de 90dvh): acá abajo hay un
+       formulario largo, así que no conviene empujarlo tanto. */
+    min-height: 65vh;
+    min-height: 65dvh;
+    height: auto;
   }
 
   .auth-registro .grid2 {
