@@ -264,7 +264,12 @@ function montarAuth(def) {
     <main class="auth ${claseAuth}">
       <div class="auth-stage">
         <section class="auth-foto">
-          <div>
+          <div class="auth-video" id="authVideoWrap" aria-hidden="true">
+            <div class="auth-video-lente" id="authVideoLente">
+              <div id="authVideoYt"></div>
+            </div>
+          </div>
+          <div class="auth-texto">
             <a href="#/catalogo" class="marca"><img src="logo.png" alt="AutoGo Rent a Car"></a>
             <h1>${esc(titulo)}</h1>
             <p>${esc(texto)}</p>
@@ -281,7 +286,157 @@ function montarAuth(def) {
       </div>
     </main>`;
 
+  iniciarAuthVideo();
   return $('#vista');
+}
+
+/* Video de fondo del login/registro: YouTube completo, con sonido, en bucle
+   (se repite siempre). Al cambiar de video, actualizar el ID en los DOS
+   lugares: "videoId" y "playlist" (ambos deben ser el mismo). */
+let authYtPlayer = null;
+let authYtResizeListener = null;
+let authYtAspecto = 9 / 16; // Shorts = vertical (9:16). Para un video horizontal normal, usar 16/9.
+
+/* YouTube mantiene el aspecto 16:9 original DENTRO de su iframe (barras
+   negras propias) y además RESOBREESCRIBE el tamaño del iframe por su cuenta
+   con su propio script interno, así que ajustar el iframe directamente no
+   sirve (se pierde solo). Por eso el tamaño se lo ponemos a un div propio
+   (#authVideoLente, que YouTube no toca) agrandado al aspecto real del
+   video; el iframe adentro siempre llena ese div al 100% vía CSS
+   (auth.css, con !important para que gane aunque YouTube le ponga su
+   propio inline style). El contenedor de afuera (overflow:hidden) recorta
+   el sobrante — el mismo truco "cover" de videos de fondo. */
+function ajustarTamanoAuthVideo() {
+  const wrap = document.getElementById('authVideoWrap');
+  const lente = document.getElementById('authVideoLente');
+  if (!wrap || !lente) return;
+
+  const w = wrap.clientWidth;
+  const h = wrap.clientHeight;
+  if (!w || !h) return;
+
+  const aspectVideo = authYtAspecto;
+  const aspectCaja = w / h;
+  let iw, ih;
+  if (aspectCaja > aspectVideo) {
+    iw = w;
+    ih = w / aspectVideo;
+  } else {
+    ih = h;
+    iw = h * aspectVideo;
+  }
+  lente.style.width = iw + 'px';
+  lente.style.height = ih + 'px';
+
+  posicionarPromoSobreVideo();
+}
+
+/* Centra el botón "Ver catálogo" (.auth-promo, lo inserta otro script más
+   abajo en index.html) exactamente en el centro del recuadro del video, que
+   coincide siempre con el ícono de "play" que YouTube dibuja dead-center de
+   su iframe mientras está pausado/sin sonido.
+
+   En vez de calcular coordenadas a mano (frágil: depende de medir bien el
+   offsetParent real, que no siempre es el que uno espera), lo MOVEMOS
+   directamente adentro de #authVideoWrap (que ya es position:absolute;
+   inset:0 del recuadro) y dejamos que top:50%/left:50% + transform lo
+   centren solos, sin ambigüedad de contra qué elemento se mide. */
+function posicionarPromoSobreVideo() {
+  const wrap = document.getElementById('authVideoWrap');
+  const foto = wrap && wrap.closest('.auth-foto');
+  const promo = foto && foto.querySelector('.auth-promo');
+  if (!wrap || !promo || promo.parentElement === wrap) return;
+
+  wrap.appendChild(promo);
+  promo.classList.add('auth-promo-centrado');
+}
+
+function iniciarAuthVideo() {
+  const wrap = document.getElementById('authVideoWrap');
+  if (!wrap) return;
+
+  if (authYtResizeListener) window.removeEventListener('resize', authYtResizeListener);
+
+  function crearPlayer() {
+    if (!document.getElementById('authVideoWrap')) return; // la vista cambió antes de que cargara la API
+    // Videos probados antes:
+    //   "rangerover": xIX4NAzJwok
+    //   "lambo":      v8q8QYImwYw
+    //   (dinero):     NomZCLChVic
+    //   (bmw):        Wqfiu60C7Zg
+    //   (poseidon):   Njwoe7CZGfU
+    //   (vevo horiz): s-f15Gj3oY8
+    authYtAspecto = 9 / 16; // Short vertical
+    authYtPlayer = new YT.Player('authVideoYt', {
+      videoId: 'AgUI5S_Ql-E',
+      playerVars: {
+        autoplay: 1, mute: 1, controls: 0, modestbranding: 1,
+        rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0,
+        loop: 1, playlist: 'AgUI5S_Ql-E'
+      },
+      events: {
+        onReady: e => {
+          ajustarTamanoAuthVideo();
+          setTimeout(ajustarTamanoAuthVideo, 300);
+          setTimeout(ajustarTamanoAuthVideo, 1000);
+          // El botón ".auth-promo" lo inserta otro script (index.html) un
+          // poco después, con sus propios setTimeout — reintentamos hasta
+          // que exista.
+          [50, 200, 400, 800, 1500].forEach(ms => setTimeout(posicionarPromoSobreVideo, ms));
+          // Arranca silenciado porque así sí lo deja autoplayear el navegador;
+          // intentamos activar el sonido al toque (puede bloquearlo igual si
+          // el usuario no ha interactuado con la página — ahí entra el
+          // listener de click/tecla de más abajo).
+          e.target.playVideo();
+          e.target.unMute();
+          e.target.setVolume(100);
+        },
+        onStateChange: e => {
+          // "loop"+"playlist" hace que YouTube repita solo, pero algunos
+          // navegadores igual lo dejan pausado al terminar: por las dudas,
+          // si queda en ENDED lo reiniciamos a mano.
+          if (e.data === YT.PlayerState.ENDED) {
+            e.target.seekTo(0, true);
+            e.target.playVideo();
+          }
+        },
+        onError: () => {
+          const w = document.getElementById('authVideoWrap');
+          if (w) w.classList.add('auth-video-fin');
+        }
+      }
+    });
+
+    authYtResizeListener = () => ajustarTamanoAuthVideo();
+    window.addEventListener('resize', authYtResizeListener);
+
+    // Autoplay con sonido: los navegadores lo bloquean si el usuario no ha
+    // interactuado antes con la página. Si ocurre, el primer click/tecla
+    // activa el sonido y reanuda la reproducción.
+    const activarPorInteraccion = () => {
+      if (!authYtPlayer || typeof authYtPlayer.isMuted !== 'function') return;
+      try {
+        if (authYtPlayer.isMuted()) authYtPlayer.unMute();
+        authYtPlayer.setVolume(100);
+        if (authYtPlayer.getPlayerState() !== 1) authYtPlayer.playVideo();
+      } catch (e) { /* noop */ }
+    };
+    document.addEventListener('click', activarPorInteraccion, { once: true });
+    document.addEventListener('keydown', activarPorInteraccion, { once: true });
+  }
+
+  if (window.YT && window.YT.Player) {
+    crearPlayer();
+  } else {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); crearPlayer(); };
+    if (!document.getElementById('authYtApi')) {
+      const s = document.createElement('script');
+      s.id = 'authYtApi';
+      s.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(s);
+    }
+  }
 }
 
 const menuExpandido = () => {

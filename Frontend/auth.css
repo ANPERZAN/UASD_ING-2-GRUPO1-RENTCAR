@@ -49,8 +49,81 @@
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
 }
 
-.auth-foto > div:first-child {
+/* Video de bienvenida: ocupa todo el recuadro de la foto de fondo (que
+   queda debajo, var(--foto) en styles.css) sin desplazar texto ni botones,
+   que siguen en el flujo normal por encima (orden del DOM). Se repite en
+   bucle siempre; .auth-video-fin sólo se usa si el video falla al cargar. */
+.auth-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 1.1s ease;
+}
+
+.auth-video.auth-video-fin {
+  opacity: 0;
+}
+
+/* Velo oscuro para que el texto/chips se sigan leyendo bien aunque el
+   video tenga escenas claras, más una franja propia (blanca, difuminada)
+   sólo en la zona del logo/marca para que nunca se pierda contra el video. */
+.auth-video::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.62) 55%, rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, rgba(17,37,68,.60) 0%, rgba(25,52,91,.30) 30%, rgba(25,57,98,.10) 58%, rgba(15,31,57,.55) 100%);
+  background-position: top, top;
+  background-size: 100% 150px, 100% 100%;
+}
+
+html[data-tema="noche"] .auth-video::after {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.62) 55%, rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, rgba(3,10,23,.66) 0%, rgba(5,15,32,.38) 34%, rgba(5,15,32,.16) 58%, rgba(2,8,19,.66) 100%);
+}
+
+.auth-video-lente {
+  /* Tamaño real (px) lo pone ajustarTamanoAuthVideo() en JS: agrandado al
+     aspecto 16:9 real del video para que, al recortarlo con el
+     overflow:hidden de .auth-video, no queden barras negras propias de
+     YouTube. */
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.auth-video-lente iframe {
+  /* YouTube reescribe el estilo inline del iframe por su cuenta; este
+     !important gana siempre y lo obliga a llenar la "lente" al 100%. */
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-video {
+    transition: none;
+  }
+}
+
+.auth-foto .auth-texto {
+  position: relative;
   width: min(390px, 100%);
+}
+
+.auth-foto .chips {
+  position: relative;
 }
 
 .auth-foto .marca {
@@ -86,6 +159,24 @@
 
 .auth-promo {
   margin-top: 22px;
+}
+
+/* posicionarPromoSobreVideo() (app.js) mueve el .auth-promo adentro de
+   #authVideoWrap (position:absolute; inset:0 del recuadro) y le agrega esta
+   clase. Al ser hijo directo de ese contenedor, top/left 50% + el transform
+   lo centran exacto en el recuadro del video, sin ambigüedad de contra qué
+   elemento se mide (antes quedaba descuadrado porque antes vivía dentro de
+   .auth-texto, que tiene su propio position:relative). */
+.auth-promo-centrado {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100% - 72px);
+  pointer-events: auto; /* .auth-video (el nuevo padre) tiene pointer-events:none */
+  margin: 0;
 }
 
 .auth-promo a {
@@ -446,7 +537,7 @@ html[data-tema="noche"] .auth-promo a {
     background-position: center 58% !important;
   }
 
-  .auth-foto > div:first-child {
+  .auth-foto .auth-texto {
     width: 100%;
   }
 
