@@ -146,7 +146,13 @@ public sealed record CotizacionDevolucionDto(int AlquilerId, DateOnly FechaDevol
 }
 
 /// <summary>Resultado de operaciones sobre alquileres que pueden emitir una factura.</summary>
-public sealed record OperacionAlquilerDto(AlquilerDto Alquiler, int? FacturaId);
+public sealed record OperacionAlquilerDto(AlquilerDto Alquiler, int? FacturaId)
+{
+    /// <summary>Reembolso por devolución anticipada: aún no se rastrea por separado del monto neto.</summary>
+    public int DiasNoUsados => 0;
+    /// <summary>Crédito a Wallet GO del cliente. 0 hasta que la devolución anticipada esté implementada.</summary>
+    public decimal CreditoWallet => 0m;
+}
 
 public sealed record DashboardDto(int TotalClientes, int TotalVehiculos, int VehiculosDisponibles,
     int VehiculosAlquilados, int VehiculosEnMantenimiento, int VehiculosFueraDeServicio, int AlquileresActivos,
@@ -172,12 +178,13 @@ public sealed record VehiculoInput(string Placa, int CategoriaId, string Marca, 
 public sealed record CambiarEstadoVehiculoInput(int VehiculoId, EstadoOperativo Estado, DateOnly? MantenimientoHasta);
 
 public sealed record CrearAlquilerInput(int? ClienteId, int VehiculoId, DateOnly FechaInicio, DateOnly FechaFin,
-    MetodoPago MetodoPago);
+    MetodoPago MetodoPago, bool UsarWallet = false);
 
 public sealed record ModificarAlquilerInput(int AlquilerId, int VehiculoId, DateOnly FechaInicio, DateOnly FechaFin,
     MetodoPago? MetodoPago);
 
-public sealed record DevolucionInput(int AlquilerId, DateOnly? FechaDevolucion, MetodoPago? MetodoPagoMora);
+public sealed record DevolucionInput(int AlquilerId, DateOnly? FechaDevolucion, MetodoPago? MetodoPagoMora,
+    bool DanosEncontrados = false, string? Observaciones = null);
 
 public sealed record ConfiguracionInput(string NombreComercial, string? Rnc, string? Telefono, string? Correo,
     string? Direccion, int DiasMantenimientoPostDevolucion, bool PermitirRetirosWallet, int DiasAvisoVencimiento,

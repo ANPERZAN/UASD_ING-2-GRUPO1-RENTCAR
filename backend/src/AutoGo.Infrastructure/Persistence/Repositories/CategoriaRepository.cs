@@ -13,4 +13,10 @@ public sealed class CategoriaRepository(SpExecutor db) : ICategoriaRepository
 
     public Task<int> CrearAsync(Categoria categoria, CancellationToken ct = default) =>
         db.EscalarAsync<int>("dbo.usp_Categoria_Crear", new { categoria.Nombre }, ct);
+
+    public Task ActualizarAsync(Categoria categoria, CancellationToken ct = default) =>
+        db.EjecutarAsync("dbo.usp_Categoria_Actualizar", new { categoria.Id, categoria.Nombre }, ct);
+
+    public Task DesactivarAsync(int id, CancellationToken ct = default) =>
+        db.EjecutarAsync("dbo.usp_Categoria_Desactivar", new { Id = id }, ct);
 }

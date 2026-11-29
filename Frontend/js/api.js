@@ -143,7 +143,7 @@ const Api = (() => {
 
   // Gestión completa de administradores y roles requerida por la interfaz final.
   const ADMIN_EXTRA = cfg.ADMIN_EXTRA === true;
-  const ADMIN = 'id nombre correo rol perfil activo debeCambiarPassword ultimoAcceso fechaCreacion';
+  const ADMIN = 'id nombre correo rol perfil activo debeCambiarPassword ultimoAcceso: ultimoAccesoUtc fechaCreacion';
   const VEHICULO = 'id placa categoriaId categoria marca modelo anio precioDia estadoOperativo estadoActual mantenimientoHasta fotoUrl activo' +
     (VEHICULO_EXTRA ? ' color transmision capacidad observaciones' : '');
   const FINANCIERA = 'impuestoPct retencionPct recargoMoraPct retiroWalletClientePct';

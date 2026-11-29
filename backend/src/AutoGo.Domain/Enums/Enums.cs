@@ -14,4 +14,4 @@ public enum CanalAlquiler { Mostrador, Portal }
 
 public enum TipoFactura { Alquiler, Mora, Ajuste }
 
-public enum MetodoPago { Efectivo, Tarjeta, Transferencia }
+public enum MetodoPago { Efectivo, Tarjeta, Transferencia, Wallet }

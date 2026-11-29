@@ -128,7 +128,8 @@ const UI = (() => {
     MOSTRADOR: 'Mostrador', PORTAL: 'Portal',
     ALQUILER: 'Alquiler', MORA: 'Mora', AJUSTE: 'Ajuste',
     EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', TRANSFERENCIA: 'Transferencia',
-    ADMINISTRADOR: 'Superadministrador', OPERADOR: 'Operador', CLIENTE: 'Cliente'
+    ADMINISTRADOR: 'Superadministrador', OPERADOR: 'Operador', CLIENTE: 'Cliente',
+    CREDITO: 'Crédito', DEBITO: 'Uso', RETIRO: 'Retiro'
   };
 
   const TONO = {

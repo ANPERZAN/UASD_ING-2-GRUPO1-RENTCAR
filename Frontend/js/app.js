@@ -1809,7 +1809,7 @@ function tarjetaWallet(w) {
       ${movs.length ? `<ul class="wallet-mov">${movs.map(m => `
         <li>
           <div><b>${esc(m.concepto)}</b><small>${fmt.fechaHora(m.fecha)}</small></div>
-          <span class="${m.tipo === 'ABONO' ? 'mas' : 'menos'}">${m.tipo === 'ABONO' ? '+' : '−'} ${fmt.dinero(m.monto)}</span>
+          <span class="${m.tipo === 'CREDITO' ? 'mas' : 'menos'}">${m.tipo === 'CREDITO' ? '+' : '−'} ${fmt.dinero(m.monto)}</span>
         </li>`).join('')}</ul>` : ''}
     </section>`;
 }
@@ -1828,8 +1828,8 @@ async function vWalletGo(c, ctx) {
 
   const movimientos = (w.movimientos || []).slice();
   const sumaTipo = tipo => movimientos.filter(m => m.tipo === tipo).reduce((t,m) => t + Number(m.monto || 0), 0);
-  const totAbonos = sumaTipo('ABONO');
-  const totUsos = sumaTipo('USO');
+  const totAbonos = sumaTipo('CREDITO');
+  const totUsos = sumaTipo('DEBITO');
   const totRetiros = sumaTipo('RETIRO');
 
   c.innerHTML = `
@@ -1853,8 +1853,8 @@ async function vWalletGo(c, ctx) {
 
       <div class="wallet-resumen">
         <button class="card wallet-mini tono-green act" type="button" data-wallet-f="todos"><span class="wallet-mini-ico">${icon('wallet')}</span><span><small>Saldo actual</small><b>${fmt.dinero(Number(w.saldo)||0)}</b><em>${movimientos.length} movimiento(s)</em></span></button>
-        <button class="card wallet-mini tono-blue" type="button" data-wallet-f="ABONO"><span class="wallet-mini-ico">${icon('plus')}</span><span><small>Créditos</small><b>${fmt.dinero(totAbonos)}</b><em>Abonos recibidos</em></span></button>
-        <button class="card wallet-mini tono-purple" type="button" data-wallet-f="USO"><span class="wallet-mini-ico">${icon('car')}</span><span><small>Usado</small><b>${fmt.dinero(totUsos)}</b><em>Aplicado a alquileres</em></span></button>
+        <button class="card wallet-mini tono-blue" type="button" data-wallet-f="CREDITO"><span class="wallet-mini-ico">${icon('plus')}</span><span><small>Créditos</small><b>${fmt.dinero(totAbonos)}</b><em>Abonos recibidos</em></span></button>
+        <button class="card wallet-mini tono-purple" type="button" data-wallet-f="DEBITO"><span class="wallet-mini-ico">${icon('car')}</span><span><small>Usado</small><b>${fmt.dinero(totUsos)}</b><em>Aplicado a alquileres</em></span></button>
         <button class="card wallet-mini tono-orange" type="button" data-wallet-f="RETIRO"><span class="wallet-mini-ico">${icon('logout')}</span><span><small>Retiros</small><b>${fmt.dinero(totRetiros)}</b><em>Solicitudes realizadas</em></span></button>
       </div>
 
@@ -1872,8 +1872,8 @@ async function vWalletGo(c, ctx) {
     caja.innerHTML = lista.length ? `<div class="wallet-tabla-wrap"><table class="tabla wallet-tabla">
       <thead><tr><th>Fecha</th><th>Movimiento</th><th>Concepto</th><th>Alquiler</th><th class="num">Monto</th></tr></thead>
       <tbody>${lista.map(m => {
-        const positivo = m.tipo === 'ABONO';
-        const tono = m.tipo === 'ABONO' ? 'ok' : (m.tipo === 'USO' ? 'info' : 'warn');
+        const positivo = m.tipo === 'CREDITO';
+        const tono = m.tipo === 'CREDITO' ? 'ok' : (m.tipo === 'DEBITO' ? 'info' : 'warn');
         return `<tr>
           <td class="nowrap">${fmt.fechaHora(m.fecha)}</td>
           <td>${badge(null, etq(m.tipo), tono)}</td>

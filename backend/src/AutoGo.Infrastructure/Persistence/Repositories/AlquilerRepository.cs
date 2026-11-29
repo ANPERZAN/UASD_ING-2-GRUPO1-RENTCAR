@@ -65,7 +65,7 @@ public sealed class AlquilerRepository(SpExecutor db) : IAlquilerRepository
         }, ct);
 
     public Task<int?> RegistrarDevolucionAsync(Alquiler a, MetodoPago? metodoPagoMora, string? conceptoMora,
-        DateOnly mantenimientoHasta, CancellationToken ct = default) =>
+        DateOnly mantenimientoHasta, bool danosEncontrados, string? observaciones, CancellationToken ct = default) =>
         db.EscalarAsync<int?>("dbo.usp_Alquiler_RegistrarDevolucion", new
         {
             a.Id,
@@ -74,6 +74,8 @@ public sealed class AlquilerRepository(SpExecutor db) : IAlquilerRepository
             a.MontoMora,
             MetodoPago = metodoPagoMora?.ToString(),
             ConceptoMora = conceptoMora,
-            MantenimientoHasta = mantenimientoHasta.ToDb()
+            MantenimientoHasta = mantenimientoHasta.ToDb(),
+            DanosEncontrados = danosEncontrados,
+            Observaciones = observaciones
         }, ct);
 }

@@ -58,6 +58,17 @@ public sealed class CatalogoMutations
     public Task<CategoriaDto> CrearCategoria(string nombre, [Service] ICategoriaService s, CancellationToken ct) =>
         s.CrearAsync(nombre, ct);
 
+    [Authorize(Policy = Politicas.Administrador)]
+    public Task<CategoriaDto> ActualizarCategoria(int id, string nombre, [Service] ICategoriaService s, CancellationToken ct) =>
+        s.ActualizarAsync(id, nombre, ct);
+
+    [Authorize(Policy = Politicas.Administrador)]
+    public async Task<bool> DesactivarCategoria(int id, [Service] ICategoriaService s, CancellationToken ct)
+    {
+        await s.DesactivarAsync(id, ct);
+        return true;
+    }
+
     [Authorize(Policy = Politicas.Staff)]
     public Task<VehiculoDto> CrearVehiculo(VehiculoInput input, [Service] IVehiculoService s, CancellationToken ct) =>
         s.CrearAsync(input, ct);

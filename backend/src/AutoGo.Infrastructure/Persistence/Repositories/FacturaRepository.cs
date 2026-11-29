@@ -70,6 +70,10 @@ public sealed class WalletRepository(SpExecutor db) : IWalletRepository
         db.EjecutarAsync("dbo.usp_Wallet_Acreditar",
             new { ClienteId = clienteId, Monto = monto, Concepto = concepto, AlquilerId = alquilerId }, ct);
 
+    public Task DebitarAsync(int clienteId, decimal monto, string concepto, int? alquilerId, CancellationToken ct = default) =>
+        db.EjecutarAsync("dbo.usp_Wallet_Debitar",
+            new { ClienteId = clienteId, Monto = monto, Concepto = concepto, AlquilerId = alquilerId }, ct);
+
     public Task RetirarAsync(int clienteId, decimal monto, string concepto, CancellationToken ct = default) =>
         db.EjecutarAsync("dbo.usp_Wallet_Retirar", new { ClienteId = clienteId, Monto = monto, Concepto = concepto }, ct);
 

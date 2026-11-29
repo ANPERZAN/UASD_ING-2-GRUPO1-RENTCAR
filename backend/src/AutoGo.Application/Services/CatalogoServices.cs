@@ -10,6 +10,8 @@ public interface ICategoriaService
 {
     Task<IReadOnlyList<CategoriaDto>> ListarAsync(CancellationToken ct = default);
     Task<CategoriaDto> CrearAsync(string nombre, CancellationToken ct = default);
+    Task<CategoriaDto> ActualizarAsync(int id, string nombre, CancellationToken ct = default);
+    Task DesactivarAsync(int id, CancellationToken ct = default);
 }
 
 public sealed class CategoriaService(ICategoriaRepository categorias) : ICategoriaService
@@ -22,6 +24,20 @@ public sealed class CategoriaService(ICategoriaRepository categorias) : ICategor
         var categoria = Categoria.Crear(nombre);
         var id = await categorias.CrearAsync(categoria, ct);
         return (await categorias.ObtenerPorIdAsync(id, ct) ?? throw new NotFoundException("Categoría", id)).ToDto();
+    }
+
+    public async Task<CategoriaDto> ActualizarAsync(int id, string nombre, CancellationToken ct = default)
+    {
+        var categoria = await categorias.ObtenerPorIdAsync(id, ct) ?? throw new NotFoundException("Categoría", id);
+        categoria.Renombrar(nombre);
+        await categorias.ActualizarAsync(categoria, ct);
+        return categoria.ToDto();
+    }
+
+    public async Task DesactivarAsync(int id, CancellationToken ct = default)
+    {
+        var categoria = await categorias.ObtenerPorIdAsync(id, ct) ?? throw new NotFoundException("Categoría", id);
+        await categorias.DesactivarAsync(categoria.Id, ct);
     }
 }
 

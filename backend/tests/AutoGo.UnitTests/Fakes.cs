@@ -24,6 +24,18 @@ internal sealed class FakeWallet : IWalletService
         Creditos.Add((clienteId, montoBase, concepto, alquilerId));
         return Task.CompletedTask;
     }
+
+    public decimal Saldo { get; set; }
+
+    public List<(int ClienteId, decimal Monto, string Concepto, int? AlquilerId)> Debitos { get; } = [];
+
+    public Task DebitarAsync(int clienteId, decimal monto, string concepto, int? alquilerId, CancellationToken ct = default)
+    {
+        Debitos.Add((clienteId, monto, concepto, alquilerId));
+        return Task.CompletedTask;
+    }
+
+    public Task<decimal> ObtenerSaldoAsync(int clienteId, CancellationToken ct = default) => Task.FromResult(Saldo);
 }
 
 internal sealed class FakeClock(DateOnly hoy) : IClock
@@ -261,7 +273,8 @@ internal sealed class FakeAlquileres(FakeClientes clientes, FakeVehiculos vehicu
 
     public Task<Alquiler?> ObtenerPorIdAsync(int id, CancellationToken ct = default) => Task.FromResult(Datos.GetValueOrDefault(id));
 
-    public Task<int?> RegistrarDevolucionAsync(Alquiler alquiler, MetodoPago? metodoPagoMora, string? conceptoMora, DateOnly mantenimientoHasta, CancellationToken ct = default)
+    public Task<int?> RegistrarDevolucionAsync(Alquiler alquiler, MetodoPago? metodoPagoMora, string? conceptoMora,
+        DateOnly mantenimientoHasta, bool danosEncontrados, string? observaciones, CancellationToken ct = default)
     {
         UltimoMantenimientoHasta = mantenimientoHasta;
         UltimoCargo = (alquiler.MontoMora, metodoPagoMora);

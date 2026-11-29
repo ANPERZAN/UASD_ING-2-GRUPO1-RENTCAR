@@ -49,6 +49,8 @@ public interface ICategoriaRepository
     Task<IReadOnlyList<Categoria>> ListarAsync(CancellationToken ct = default);
     Task<Categoria?> ObtenerPorIdAsync(int id, CancellationToken ct = default);
     Task<int> CrearAsync(Categoria categoria, CancellationToken ct = default);
+    Task ActualizarAsync(Categoria categoria, CancellationToken ct = default);
+    Task DesactivarAsync(int id, CancellationToken ct = default);
 }
 
 public interface IVehiculoRepository
@@ -86,7 +88,7 @@ public interface IAlquilerRepository
         CancellationToken ct = default);
 
     Task<int?> RegistrarDevolucionAsync(Alquiler alquiler, MetodoPago? metodoPagoMora, string? conceptoMora,
-        DateOnly mantenimientoHasta, CancellationToken ct = default);
+        DateOnly mantenimientoHasta, bool danosEncontrados, string? observaciones, CancellationToken ct = default);
 }
 
 public sealed record FiltroFacturas(int? ClienteId = null, int? AlquilerId = null, DateTime? DesdeUtc = null,
@@ -124,6 +126,7 @@ public interface IWalletRepository
     Task<decimal> ObtenerSaldoAsync(int clienteId, CancellationToken ct = default);
     Task<IReadOnlyList<WalletMovimiento>> ListarMovimientosAsync(int clienteId, CancellationToken ct = default);
     Task AcreditarAsync(int clienteId, decimal monto, string concepto, int? alquilerId, CancellationToken ct = default);
+    Task DebitarAsync(int clienteId, decimal monto, string concepto, int? alquilerId, CancellationToken ct = default);
     Task RetirarAsync(int clienteId, decimal monto, string concepto, CancellationToken ct = default);
     Task<IReadOnlyList<WalletRetiro>> ListarRetirosAsync(DateOnly? desde, DateOnly? hasta, CancellationToken ct = default);
 }

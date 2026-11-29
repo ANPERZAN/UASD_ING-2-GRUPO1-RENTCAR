@@ -83,9 +83,20 @@ public sealed class AlquilerService(
         var cotizacion = tarifas.Cotizar(vehiculo.PrecioDia, input.FechaInicio, input.FechaFin);
         var alquiler = Alquiler.Nuevo(cliente.Id, vehiculo, registradoPor, canal, input.FechaInicio, input.FechaFin, cotizacion);
 
+        var montoWallet = 0m;
+        if (input.UsarWallet)
+        {
+            var saldo = await wallet.ObtenerSaldoAsync(cliente.Id, ct);
+            montoWallet = Math.Min(saldo, cotizacion.Total);
+        }
+        var metodoPago = montoWallet >= cotizacion.Total && montoWallet > 0 ? MetodoPago.Wallet : input.MetodoPago;
+
         var concepto = $"Alquiler {vehiculo.Descripcion} ({vehiculo.Placa}) {input.FechaInicio:dd/MM/yyyy}-{input.FechaFin:dd/MM/yyyy}, {cotizacion.Dias} día(s)";
         // La BD garantiza atómicamente que no haya choque de fechas (ConflictException si lo hay).
-        var (alquilerId, facturaId) = await alquileres.CrearAsync(alquiler, input.MetodoPago, concepto, hoy, ct);
+        var (alquilerId, facturaId) = await alquileres.CrearAsync(alquiler, metodoPago, concepto, hoy, ct);
+
+        if (montoWallet > 0)
+            await wallet.DebitarAsync(cliente.Id, montoWallet, $"Pago del alquiler #{alquilerId}", alquilerId, ct);
 
         return new OperacionAlquilerDto(await ObtenerDto(alquilerId, ct), facturaId);
     }
@@ -160,7 +171,7 @@ public sealed class AlquilerService(
             : null;
 
         var facturaId = await alquileres.RegistrarDevolucionAsync(alquiler, input.MetodoPagoMora, conceptoMora,
-            mantenimientoHasta, ct);
+            mantenimientoHasta, input.DanosEncontrados, input.Observaciones, ct);
 
         return new OperacionAlquilerDto(await ObtenerDto(alquiler.Id, ct), facturaId);
     }
