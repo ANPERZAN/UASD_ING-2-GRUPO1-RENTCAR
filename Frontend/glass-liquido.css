@@ -26,6 +26,17 @@
   to { --ang: 360deg; }
 }
 
+/* Palpitar tipo latido (lub-dub) del brillo diagonal del cristal: dos pulsos
+   cortos y una pausa, en vez de un simple ida-y-vuelta parejo. */
+@keyframes glass-latido {
+  0%   { opacity: .55; }
+  12%  { opacity: 1; }
+  24%  { opacity: .6; }
+  36%  { opacity: .9; }
+  50%  { opacity: .55; }
+  100% { opacity: .55; }
+}
+
 /* :where() no suma especificidad: si el elemento ya trae position (fixed,
    absolute...) de su propia regla, esa regla gana y no se rompe el layout
    (pasó con .menu-usuario, que quedaba "position:relative" fuera de pantalla). */
@@ -82,6 +93,10 @@
 .glass-obj.liquido-activo::before,
 .glass-obj.liquido-activo::after {
   opacity: 1;
+}
+
+.glass-obj.liquido-activo::before {
+  animation: glass-latido 3s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
