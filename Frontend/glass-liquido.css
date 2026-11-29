@@ -6,12 +6,24 @@
    elemento bajo el cursor a la vez — nunca sobre tarjetas, listas ni nada
    que haga scroll, así que su costo es insignificante. */
 
+@property --ang {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
 .glass-obj {
   --mx: 50%;
   --my: 50%;
   --ang: 0deg;
   isolation: isolate;
   transition: box-shadow .35s ease;
+}
+
+/* Giro continuo y suave del matiz del borde, independiente del mouse. */
+@keyframes glass-giro-ang {
+  from { --ang: 0deg; }
+  to { --ang: 360deg; }
 }
 
 /* :where() no suma especificidad: si el elemento ya trae position (fixed,
@@ -53,6 +65,7 @@
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   z-index: 1;
+  animation: glass-giro-ang .6s linear infinite;
 }
 
 .glass-obj.liquido-activo {
@@ -76,5 +89,6 @@
   .glass-obj::before,
   .glass-obj::after {
     transition: none;
+    animation: none;
   }
 }
