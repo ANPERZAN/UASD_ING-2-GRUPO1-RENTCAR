@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Linq;
 using AutoGo.Application.Abstractions;
 using AutoGo.Application.Common;
 using AutoGo.Application.Dtos;
@@ -69,6 +70,8 @@ public interface IConfiguracionService
 
 public sealed class ConfiguracionService(IParametrosRepository parametros, ICurrentUser actual) : IConfiguracionService
 {
+    private static readonly JsonSerializerOptions JsonCamelCase = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
     public async Task<ConfiguracionDto> ObtenerAsync(CancellationToken ct = default) => (await parametros.ObtenerAsync(ct)).ToConfiguracionDto();
 
     public async Task<ConfiguracionDto> ActualizarAsync(ConfiguracionInput input, CancellationToken ct = default)
@@ -78,12 +81,46 @@ public sealed class ConfiguracionService(IParametrosRepository parametros, ICurr
                 throw new Domain.Common.DomainException(Domain.Common.CodigosError.DatoInvalido, "Los porcentajes deben estar entre 0 y 100.");
 
         var anterior = (await parametros.ObtenerAsync(ct)).ToConfiguracionDto();
-        var anteriorJson = JsonSerializer.Serialize(anterior);
-        var nuevoJson = JsonSerializer.Serialize(input);
-        var usuarioId = actual.UsuarioId ?? 0;
-        var usuario = actual.Nombre ?? $"Usuario #{usuarioId}";
+        var anteriorJson = JsonSerializer.Serialize(anterior, JsonCamelCase);
+        var nuevoJson = JsonSerializer.Serialize(input, JsonCamelCase);
 
-        await parametros.ActualizarConfiguracionAsync(input, usuarioId, usuario, "Configuración institucional actualizada",
+        var cambios = new List<string>();
+        void Comparar(string campo, object? antes, object? despues)
+        {
+            if (!Equals(antes, despues)) cambios.Add(campo);
+        }
+        Comparar("nombreComercial", anterior.NombreComercial, input.NombreComercial);
+        Comparar("rnc", anterior.Rnc, input.Rnc);
+        Comparar("telefono", anterior.Telefono, input.Telefono);
+        Comparar("correo", anterior.Correo, input.Correo);
+        Comparar("direccion", anterior.Direccion, input.Direccion);
+        Comparar("diasMantenimientoPostDevolucion", anterior.DiasMantenimientoPostDevolucion, input.DiasMantenimientoPostDevolucion);
+        Comparar("permitirRetirosWallet", anterior.PermitirRetirosWallet, input.PermitirRetirosWallet);
+        Comparar("diasAvisoVencimiento", anterior.DiasAvisoVencimiento, input.DiasAvisoVencimiento);
+        Comparar("impuestoPct", anterior.ImpuestoPct, input.ImpuestoPct);
+        Comparar("retencionPct", anterior.RetencionPct, input.RetencionPct);
+        Comparar("recargoMoraPct", anterior.RecargoMoraPct, input.RecargoMoraPct);
+        Comparar("retiroWalletClientePct", anterior.RetiroWalletClientePct, input.RetiroWalletClientePct);
+
+        // Si se tocó algún parámetro de un grupo, se informan todos los del grupo (no solo el que cambió),
+        // para que el historial muestre cómo quedó el conjunto completo tras guardar ese formulario.
+        void CompletarGrupo(params string[] grupo)
+        {
+            if (cambios.Any(grupo.Contains))
+                foreach (var campo in grupo)
+                    if (!cambios.Contains(campo)) cambios.Add(campo);
+        }
+        CompletarGrupo("impuestoPct", "retencionPct", "recargoMoraPct");
+        CompletarGrupo("retiroWalletClientePct", "permitirRetirosWallet");
+
+        var cambiosJson = JsonSerializer.Serialize(cambios);
+        var usuarioId = actual.UsuarioId ?? 0;
+        var nombre = actual.Nombre ?? $"Usuario #{usuarioId}";
+        var usuario = actual.Correo != null
+            ? $"{actual.Correo} - {nombre}{(actual.Rol != null ? $" ({actual.Rol})" : "")}"
+            : $"{nombre}{(actual.Rol != null ? $" ({actual.Rol})" : "")}";
+
+        await parametros.ActualizarConfiguracionAsync(input, usuarioId, usuario, cambiosJson,
             anteriorJson, nuevoJson, ct);
 
         return (await parametros.ObtenerAsync(ct)).ToConfiguracionDto();

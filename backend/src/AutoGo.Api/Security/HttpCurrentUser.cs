@@ -21,6 +21,8 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
 
     public string? Nombre => Principal?.FindFirstValue(JwtRegisteredClaimNames.Name);
 
+    public string? Correo => Principal?.FindFirstValue(JwtRegisteredClaimNames.Email);
+
     private int? Entero(string claim) =>
         EstaAutenticado && int.TryParse(Principal!.FindFirstValue(claim), out var valor) ? valor : null;
 }

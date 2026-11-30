@@ -97,12 +97,12 @@ public sealed record FacturaDto(int Id, int AlquilerId, TipoFactura Tipo, string
     string? ClienteTelefono, string? ClienteCorreo, int VehiculoId, string Placa, string Vehiculo, string Categoria,
     DateOnly FechaInicio, DateOnly FechaFinPactada, int Dias, decimal PrecioDia, ConfigFinancieraDto ConfigFinanciera)
 {
-    public decimal Subtotal => decimal.Round(Monto / (1 + ConfigFinanciera.ImpuestoPct / 100), 2);
-    public decimal Impuesto => Monto - Subtotal;
-    public decimal Retencion => decimal.Round(Subtotal * ConfigFinanciera.RetencionPct / 100, 2);
-    public decimal Total => Monto;
+    public decimal Subtotal => Monto;
+    public decimal Impuesto => decimal.Round(Monto * ConfigFinanciera.ImpuestoPct / 100, 2);
+    public decimal Retencion => decimal.Round(Monto * ConfigFinanciera.RetencionPct / 100, 2);
+    public decimal Total => Monto + Impuesto;
     /// <summary>Cómo se desglosa el monto (impuesto incluido vs. añadido). Fase 4 lo hará configurable.</summary>
-    public string DesgloseModo => "INCLUIDO";
+    public string DesgloseModo => "AGREGADO";
 }
 
 public sealed record CotizacionDto(int VehiculoId, DateOnly FechaInicio, DateOnly FechaFin, int Dias,
