@@ -2132,6 +2132,84 @@ async function vPerfil(c, ctx) {
    PANEL DE CONTROL (ADMINISTRADOR)
 ========================================================= */
 
+/* Video de fondo (mudo, en bucle sólo del segundo 0 al 3) detrás de los
+   widgets del Panel de Control. No usa sonido en ningún momento: distinto
+   del video del login, que sí intenta activar audio. */
+function iniciarPanelVideo(ctx) {
+  const main = document.getElementById('main');
+  const ancla = document.querySelector('.panel-operacion-dia');
+  if (!main || !ancla) return;
+
+  // El video vive en #main (no dentro de la vista) para poder extenderse
+  // también detrás del título "Panel de control" y no sólo de los widgets.
+  let wrap = document.getElementById('panelVideoFondo');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.className = 'panel-video-fondo';
+    wrap.id = 'panelVideoFondo';
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.innerHTML = '<div id="panelVideoYt"></div>';
+    main.insertBefore(wrap, main.firstChild);
+  }
+
+  function ajustar() {
+    if (!ctx.vigente() || !document.getElementById('panelVideoFondo')) return;
+    const rMain = main.getBoundingClientRect();
+    const rAncla = ancla.getBoundingClientRect();
+    wrap.style.height = Math.max(0, (rAncla.bottom - rMain.top) + main.scrollTop + 20) + 'px';
+  }
+  const ro = new ResizeObserver(ajustar);
+  ro.observe(ancla);
+  window.addEventListener('resize', ajustar);
+  ajustar();
+
+  function limpiar() {
+    ro.disconnect();
+    window.removeEventListener('resize', ajustar);
+    window.removeEventListener('hashchange', limpiar);
+    wrap.remove();
+  }
+  window.addEventListener('hashchange', limpiar, { once: true });
+
+  function crearPlayer() {
+    if (!document.getElementById('panelVideoFondo') || !ctx.vigente()) return;
+    // Videos probados antes:
+    //   admin.panel.1: QremGDX9fjM
+    //   admin.panel.2: QZb7Gra8hc4
+    const videoId = 'QZb7Gra8hc4';
+    const player = new YT.Player('panelVideoYt', {
+      videoId,
+      playerVars: {
+        autoplay: 1, mute: 1, controls: 0, modestbranding: 1, rel: 0,
+        playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0,
+        loop: 1, playlist: videoId
+      },
+      events: {
+        onReady: e => {
+          e.target.mute();
+          e.target.playVideo();
+        },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.ENDED) { e.target.seekTo(0, true); e.target.playVideo(); }
+        }
+      }
+    });
+  }
+
+  if (window.YT && window.YT.Player) {
+    crearPlayer();
+  } else {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); crearPlayer(); };
+    if (!document.getElementById('authYtApi')) {
+      const s = document.createElement('script');
+      s.id = 'authYtApi';
+      s.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(s);
+    }
+  }
+}
+
 async function vDashboard(c, ctx) {
   ctx.acciones(`<span class="panel-fecha">${fmt.fecha(hoy())}</span>`);
 
@@ -2140,8 +2218,10 @@ async function vDashboard(c, ctx) {
 
   c.innerHTML = `
     <div class="seccion panel-resumen">
-      <div class="panel-intro"><span class="panel-eyebrow">OPERACIÓN DIARIA</span><span class="panel-demo">Resumen del sistema</span></div>
-      <div class="kpis" id="kpis">${Array.from({ length: 5 }, () => `<div class="card kpi">${UI.cargando(1)}</div>`).join('')}</div>
+      <div class="panel-operacion-dia">
+        <div class="panel-intro"><span class="panel-eyebrow">OPERACIÓN DIARIA</span><span class="panel-demo">Resumen del sistema</span></div>
+        <div class="kpis" id="kpis">${Array.from({ length: 5 }, () => `<div class="card kpi">${UI.cargando(1)}</div>`).join('')}</div>
+      </div>
       <div class="dash">
         ${tarjeta('a-act', 'Actividad reciente')}
         ${tarjeta('a-graf', 'Ingresos', '<span class="pastilla" id="crec">Últimos 6 meses</span>')}
@@ -2158,6 +2238,8 @@ async function vDashboard(c, ctx) {
         </section>
       </div>
     </div>`;
+
+  iniciarPanelVideo(ctx);
 
   const cuerpo = sel => $(`${sel} [data-cuerpo]`, c);
 
@@ -2194,7 +2276,13 @@ async function vDashboard(c, ctx) {
       <div class="leyenda">${partes.map(p => `<div><i class="${p[2]}"></i>${p[0]}<b>${p[1]} <small>${Math.round(p[1] / total * 100)} %</small></b></div>`).join('')}</div><div class="panel-por-devolver">${icon('clock')}<span><b>${d.pendientesDevolucion} por devolver</b><small>Incluidos en los alquileres activos · hoy o vencidos</small></span></div>`;
   }).catch(e => {
     if (!ctx.vigente()) return;
-    falloCarga($('#kpis', c), e, () => render());
+    if (['ACCESO_DENEGADO', 'AUTH_NOT_AUTHORIZED'].includes(e.code)) {
+      // Sin permiso: se ocultan solo las tarjetas de KPI (nada de alerta fea),
+      // el video de fondo de "Operación diaria" se queda.
+      $('#kpis', c)?.remove();
+    } else {
+      falloCarga($('#kpis', c), e, () => render());
+    }
     cuerpo('.a-flota').innerHTML = '';
   });
 
