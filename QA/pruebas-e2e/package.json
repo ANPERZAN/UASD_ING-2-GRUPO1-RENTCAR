@@ -1,0 +1,13 @@
+{
+  "name": "autogo-pruebas-e2e",
+  "version": "2.4.0",
+  "private": true,
+  "description": "Pruebas E2E de AutoGo (frontend + backend en Azure) con Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "reporte": "playwright show-report reporte"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

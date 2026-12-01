@@ -1,0 +1,4 @@
+node_modules/
+.env
+reporte/
+test-results/
